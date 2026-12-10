@@ -290,6 +290,20 @@ export const UserResponseDtoAgeBracket = {
   age_55_plus: 'age_55_plus',
 } as const;
 
+export type UserResponseDtoContentPreferencesItem = typeof UserResponseDtoContentPreferencesItem[keyof typeof UserResponseDtoContentPreferencesItem];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const UserResponseDtoContentPreferencesItem = {
+  sports_gaming: 'sports_gaming',
+  music_entertainment: 'music_entertainment',
+  food_lifestyle: 'food_lifestyle',
+  technology_digital: 'technology_digital',
+  education: 'education',
+  travel_tourism: 'travel_tourism',
+  social_community: 'social_community',
+} as const;
+
 export interface UserResponseDto {
   id: string;
   email: string;
@@ -310,6 +324,7 @@ export interface UserResponseDto {
   schoolName?: string;
   gender?: UserResponseDtoGender;
   ageBracket?: UserResponseDtoAgeBracket;
+  contentPreferences?: UserResponseDtoContentPreferencesItem[];
   profileCompleted: boolean;
   isFlagged: boolean;
   /** @nullable */
