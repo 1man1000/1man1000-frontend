@@ -364,6 +364,114 @@ export interface ClientSummaryDto {
   registrationDate?: string | null;
 }
 
+export interface CreateClientDto {
+  email: string;
+  name: string;
+  company?: string;
+  phone?: string;
+}
+
+export type CreateClientResponseDtoRole = typeof CreateClientResponseDtoRole[keyof typeof CreateClientResponseDtoRole];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const CreateClientResponseDtoRole = {
+  client: 'client',
+  influencer: 'influencer',
+  admin: 'admin',
+} as const;
+
+export type CreateClientResponseDtoStatus = typeof CreateClientResponseDtoStatus[keyof typeof CreateClientResponseDtoStatus];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const CreateClientResponseDtoStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+  suspended: 'suspended',
+} as const;
+
+export type CreateClientResponseDtoMobileMoneyNetwork = typeof CreateClientResponseDtoMobileMoneyNetwork[keyof typeof CreateClientResponseDtoMobileMoneyNetwork];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const CreateClientResponseDtoMobileMoneyNetwork = {
+  MTN: 'MTN',
+  Vodafone: 'Vodafone',
+  AirtelTigo: 'AirtelTigo',
+} as const;
+
+export type CreateClientResponseDtoGender = typeof CreateClientResponseDtoGender[keyof typeof CreateClientResponseDtoGender];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const CreateClientResponseDtoGender = {
+  Male: 'Male',
+  Female: 'Female',
+  Other: 'Other',
+  PreferNotToSay: 'PreferNotToSay',
+} as const;
+
+export type CreateClientResponseDtoAgeBracket = typeof CreateClientResponseDtoAgeBracket[keyof typeof CreateClientResponseDtoAgeBracket];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const CreateClientResponseDtoAgeBracket = {
+  age_18_24: 'age_18_24',
+  age_25_34: 'age_25_34',
+  age_35_44: 'age_35_44',
+  age_45_54: 'age_45_54',
+  age_55_plus: 'age_55_plus',
+} as const;
+
+export type CreateClientResponseDtoContentPreferencesItem = typeof CreateClientResponseDtoContentPreferencesItem[keyof typeof CreateClientResponseDtoContentPreferencesItem];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const CreateClientResponseDtoContentPreferencesItem = {
+  sports_gaming: 'sports_gaming',
+  music_entertainment: 'music_entertainment',
+  food_lifestyle: 'food_lifestyle',
+  technology_digital: 'technology_digital',
+  education: 'education',
+  travel_tourism: 'travel_tourism',
+  social_community: 'social_community',
+} as const;
+
+export interface CreateClientResponseDto {
+  id: string;
+  email: string;
+  role: CreateClientResponseDtoRole;
+  status: CreateClientResponseDtoStatus;
+  name?: string;
+  company?: string;
+  phone?: string;
+  publicInfluencerId?: string;
+  mobileMoneyNumber?: string;
+  mobileMoneyNetwork?: CreateClientResponseDtoMobileMoneyNetwork;
+  country?: string;
+  city?: string;
+  bankName?: string;
+  bankAccountNumber?: string;
+  occupation?: string;
+  isStudent: boolean;
+  schoolName?: string;
+  gender?: CreateClientResponseDtoGender;
+  ageBracket?: CreateClientResponseDtoAgeBracket;
+  contentPreferences?: CreateClientResponseDtoContentPreferencesItem[];
+  profileCompleted: boolean;
+  isFlagged: boolean;
+  /** @nullable */
+  flagReason?: string | null;
+  /** @nullable */
+  flaggedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** Password setup link sent to the client */
+  inviteUrl: string;
+}
+
 export interface LeaderboardEntryDto {
   rank: number;
   influencerId: string;
@@ -468,13 +576,6 @@ export interface FlagUserDto {
 export interface ChangePasswordDto {
   currentPassword: string;
   newPassword: string;
-}
-
-export interface CreateClientDto {
-  email: string;
-  name: string;
-  company?: string;
-  phone?: string;
 }
 
 export type CreateNotificationDtoMetadata = { [key: string]: unknown };
@@ -1845,12 +1946,6 @@ limit?: number;
 };
 
 export type CampaignsControllerFindAllParams = {
-status?: CampaignsControllerFindAllStatus;
-clientId?: string;
-/**
- * Include sub-campaigns as top-level rows (default: false)
- */
-includeSubCampaigns?: boolean;
 /**
  * @minimum 1
  */
@@ -1860,6 +1955,12 @@ page?: number;
  * @maximum 100
  */
 limit?: number;
+/**
+ * Include sub-campaigns as top-level rows (default: false)
+ */
+includeSubCampaigns?: boolean;
+clientId?: unknown;
+status?: CampaignsControllerFindAllStatus;
 };
 
 export type CampaignsControllerFindAllStatus = typeof CampaignsControllerFindAllStatus[keyof typeof CampaignsControllerFindAllStatus];
@@ -3464,16 +3565,16 @@ export const usersControllerCreateClient = (
     createClientDto: CreateClientDto,
  signal?: AbortSignal
 ) => {
-
-
-      return axiosInstance<UserResponseDto>(
+      
+      
+      return axiosInstance<CreateClientResponseDto>(
       {url: `/api/users/clients`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createClientDto, signal
     },
       );
     }
-
+  
 
 
 export const getUsersControllerCreateClientMutationOptions = <TError = void,
@@ -3487,7 +3588,7 @@ const {mutation: mutationOptions} = options ?
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }};
 
-
+      
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof usersControllerCreateClient>>, {data: CreateClientDto}> = (props) => {
@@ -3496,7 +3597,7 @@ const {mutation: mutationOptions} = options ?
           return  usersControllerCreateClient(data,)
         }
 
-
+        
 
 
   return  { mutationFn, ...mutationOptions }}
@@ -3521,7 +3622,7 @@ export const useUsersControllerCreateClient = <TError = void,
 
       return useMutation(mutationOptions, queryClient);
     }
-
+    
 /**
  * @summary Top influencers leaderboard ranked by approved views
  */

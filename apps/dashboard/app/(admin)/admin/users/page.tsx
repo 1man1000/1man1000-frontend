@@ -66,6 +66,8 @@ import {
   Flag,
   FlagOff,
   UserPlus,
+  Copy,
+  Check,
 } from "lucide-react";
 import {
   AlertDialog,
@@ -277,6 +279,8 @@ export default function AdminUsersPage() {
   const [createClientError, setCreateClientError] = useState<string | null>(
     null,
   );
+  const [inviteLink, setInviteLink] = useState<string | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -352,14 +356,14 @@ export default function AdminUsersPage() {
 
   const createClientMutation = useUsersControllerCreateClient({
     mutation: {
-      onSuccess: () => {
+      onSuccess: (data) => {
         queryClient.invalidateQueries({
           queryKey: getUsersControllerFindAllQueryKey(),
         });
         queryClient.invalidateQueries({
           queryKey: getUsersControllerGetAdminStatsQueryKey(),
         });
-        setCreateClientOpen(false);
+        setInviteLink(data.inviteUrl);
         setClientForm({ name: "", email: "", company: "", phone: "" });
         setCreateClientError(null);
         toast({
@@ -700,96 +704,161 @@ export default function AdminUsersPage() {
             setCreateClientOpen(false);
             setClientForm({ name: "", email: "", company: "", phone: "" });
             setCreateClientError(null);
+            setInviteLink(null);
+            setLinkCopied(false);
           }
         }}
       >
         <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Create Client</DialogTitle>
-            <DialogDescription>
-              Create a client account. An email with a password setup link will
-              be sent so they can access their dashboard.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-2">
-              <Label htmlFor="client-name">Name *</Label>
-              <Input
-                id="client-name"
-                placeholder="Client name"
-                value={clientForm.name}
-                onChange={(e) => {
-                  setClientForm((prev) => ({ ...prev, name: e.target.value }));
-                  setCreateClientError(null);
-                }}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="client-email">Email *</Label>
-              <Input
-                id="client-email"
-                type="email"
-                placeholder="client@example.com"
-                value={clientForm.email}
-                onChange={(e) => {
-                  setClientForm((prev) => ({ ...prev, email: e.target.value }));
-                  setCreateClientError(null);
-                }}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="client-company">Company</Label>
-              <Input
-                id="client-company"
-                placeholder="Company name"
-                value={clientForm.company}
-                onChange={(e) =>
-                  setClientForm((prev) => ({
-                    ...prev,
-                    company: e.target.value,
-                  }))
-                }
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="client-phone">Phone</Label>
-              <Input
-                id="client-phone"
-                placeholder="Phone number"
-                value={clientForm.phone}
-                onChange={(e) =>
-                  setClientForm((prev) => ({ ...prev, phone: e.target.value }))
-                }
-              />
-            </div>
-            {createClientError && (
-              <p className="text-sm text-destructive">{createClientError}</p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setCreateClientOpen(false);
-                setClientForm({ name: "", email: "", company: "", phone: "" });
-                setCreateClientError(null);
-              }}
-              disabled={createClientMutation.isPending}
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={handleCreateClient}
-              disabled={createClientMutation.isPending}
-            >
-              {createClientMutation.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <UserPlus className="mr-2 h-4 w-4" />
-              )}
-              Create & Send Invite
-            </Button>
-          </DialogFooter>
+          {inviteLink ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>Client Created</DialogTitle>
+                <DialogDescription>
+                  An invite email has been sent. You can also copy and share
+                  this password setup link directly:
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-2 py-2">
+                <div className="flex items-center gap-2">
+                  <Input readOnly value={inviteLink} className="text-xs" />
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => {
+                      navigator.clipboard.writeText(inviteLink);
+                      setLinkCopied(true);
+                      setTimeout(() => setLinkCopied(false), 2000);
+                    }}
+                  >
+                    {linkCopied ? (
+                      <Check className="h-4 w-4 text-emerald-600" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  The link does not expire. It stops working once the client
+                  sets their password.
+                </p>
+              </div>
+              <DialogFooter>
+                <Button
+                  onClick={() => {
+                    setCreateClientOpen(false);
+                    setInviteLink(null);
+                    setLinkCopied(false);
+                  }}
+                >
+                  Done
+                </Button>
+              </DialogFooter>
+            </>
+          ) : (
+            <>
+              <DialogHeader>
+                <DialogTitle>Create Client</DialogTitle>
+                <DialogDescription>
+                  Create a client account. An email with a password setup link
+                  will be sent so they can access their dashboard.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 py-2">
+                <div className="space-y-2">
+                  <Label htmlFor="client-name">Name *</Label>
+                  <Input
+                    id="client-name"
+                    placeholder="Client name"
+                    value={clientForm.name}
+                    onChange={(e) => {
+                      setClientForm((prev) => ({
+                        ...prev,
+                        name: e.target.value,
+                      }));
+                      setCreateClientError(null);
+                    }}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="client-email">Email *</Label>
+                  <Input
+                    id="client-email"
+                    type="email"
+                    placeholder="client@example.com"
+                    value={clientForm.email}
+                    onChange={(e) => {
+                      setClientForm((prev) => ({
+                        ...prev,
+                        email: e.target.value,
+                      }));
+                      setCreateClientError(null);
+                    }}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="client-company">Company</Label>
+                  <Input
+                    id="client-company"
+                    placeholder="Company name"
+                    value={clientForm.company}
+                    onChange={(e) =>
+                      setClientForm((prev) => ({
+                        ...prev,
+                        company: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="client-phone">Phone</Label>
+                  <Input
+                    id="client-phone"
+                    placeholder="Phone number"
+                    value={clientForm.phone}
+                    onChange={(e) =>
+                      setClientForm((prev) => ({
+                        ...prev,
+                        phone: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+                {createClientError && (
+                  <p className="text-sm text-destructive">{createClientError}</p>
+                )}
+              </div>
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setCreateClientOpen(false);
+                    setClientForm({
+                      name: "",
+                      email: "",
+                      company: "",
+                      phone: "",
+                    });
+                    setCreateClientError(null);
+                  }}
+                  disabled={createClientMutation.isPending}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleCreateClient}
+                  disabled={createClientMutation.isPending}
+                >
+                  {createClientMutation.isPending ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <UserPlus className="mr-2 h-4 w-4" />
+                  )}
+                  Create & Send Invite
+                </Button>
+              </DialogFooter>
+            </>
+          )}
         </DialogContent>
       </Dialog>
 
