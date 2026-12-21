@@ -60,6 +60,7 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { showCountryNameByAlpha3 } from "@/lib/show-country-name";
+import { CONTENT_PREFERENCES } from "@/components/content-preferences-select";
 
 const FieldRow = ({ label, value }: { label: string; value?: string }) => {
   return (
@@ -549,6 +550,25 @@ export default function AdminUserDetailPage() {
                 />
                 <FieldRow label="Is Student" value={String(!!user.isStudent)} />
                 <FieldRow label="School" value={user.schoolName || undefined} />
+                <div className="flex items-start justify-between gap-6">
+                  <span className="text-sm text-muted-foreground">
+                    Content Preferences
+                  </span>
+                  <div className="flex flex-wrap justify-end gap-1">
+                    {user.contentPreferences &&
+                    user.contentPreferences.length > 0 ? (
+                      user.contentPreferences.map((preference) => (
+                        <Badge key={preference} variant="secondary">
+                          {CONTENT_PREFERENCES.find(
+                            (option) => option.value === preference,
+                          )?.label || preference}
+                        </Badge>
+                      ))
+                    ) : (
+                      <span className="text-sm font-medium">—</span>
+                    )}
+                  </div>
+                </div>
 
                 <Separator />
 

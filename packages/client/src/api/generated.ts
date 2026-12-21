@@ -290,6 +290,20 @@ export const UserResponseDtoAgeBracket = {
   age_55_plus: 'age_55_plus',
 } as const;
 
+export type UserResponseDtoContentPreferencesItem = typeof UserResponseDtoContentPreferencesItem[keyof typeof UserResponseDtoContentPreferencesItem];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const UserResponseDtoContentPreferencesItem = {
+  sports_gaming: 'sports_gaming',
+  music_entertainment: 'music_entertainment',
+  food_lifestyle: 'food_lifestyle',
+  technology_digital: 'technology_digital',
+  education: 'education',
+  travel_tourism: 'travel_tourism',
+  social_community: 'social_community',
+} as const;
+
 export interface UserResponseDto {
   id: string;
   email: string;
@@ -310,6 +324,7 @@ export interface UserResponseDto {
   schoolName?: string;
   gender?: UserResponseDtoGender;
   ageBracket?: UserResponseDtoAgeBracket;
+  contentPreferences?: UserResponseDtoContentPreferencesItem[];
   profileCompleted: boolean;
   isFlagged: boolean;
   /** @nullable */
@@ -453,6 +468,13 @@ export interface FlagUserDto {
 export interface ChangePasswordDto {
   currentPassword: string;
   newPassword: string;
+}
+
+export interface CreateClientDto {
+  email: string;
+  name: string;
+  company?: string;
+  phone?: string;
 }
 
 export type CreateNotificationDtoMetadata = { [key: string]: unknown };
@@ -3434,6 +3456,71 @@ export function useUsersControllerGetClients<TData = Awaited<ReturnType<typeof u
 
 
 
+
+/**
+ * @summary Create a client account and send invite email (Admin only)
+ */
+export const usersControllerCreateClient = (
+    createClientDto: CreateClientDto,
+ signal?: AbortSignal
+) => {
+
+
+      return axiosInstance<UserResponseDto>(
+      {url: `/api/users/clients`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createClientDto, signal
+    },
+      );
+    }
+
+
+
+export const getUsersControllerCreateClientMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof usersControllerCreateClient>>, TError,{data: CreateClientDto}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof usersControllerCreateClient>>, TError,{data: CreateClientDto}, TContext> => {
+
+const mutationKey = ['usersControllerCreateClient'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof usersControllerCreateClient>>, {data: CreateClientDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  usersControllerCreateClient(data,)
+        }
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UsersControllerCreateClientMutationResult = NonNullable<Awaited<ReturnType<typeof usersControllerCreateClient>>>
+    export type UsersControllerCreateClientMutationBody = CreateClientDto
+    export type UsersControllerCreateClientMutationError = void
+
+    /**
+ * @summary Create a client account and send invite email (Admin only)
+ */
+export const useUsersControllerCreateClient = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof usersControllerCreateClient>>, TError,{data: CreateClientDto}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof usersControllerCreateClient>>,
+        TError,
+        {data: CreateClientDto},
+        TContext
+      > => {
+
+      const mutationOptions = getUsersControllerCreateClientMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
 
 /**
  * @summary Top influencers leaderboard ranked by approved views

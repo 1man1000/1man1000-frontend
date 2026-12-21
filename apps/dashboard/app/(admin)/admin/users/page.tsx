@@ -9,7 +9,9 @@ import {
   useUsersControllerGetAdminStats,
   useUsersControllerFlagUser,
   useUsersControllerUnflagUser,
+  useUsersControllerCreateClient,
   getUsersControllerFindAllQueryKey,
+  getUsersControllerGetAdminStatsQueryKey,
   UpdateUserStatusDtoStatus,
   usersControllerExportUsersToCsv,
 } from "@workspace/client";
@@ -63,6 +65,7 @@ import {
   Download,
   Flag,
   FlagOff,
+  UserPlus,
 } from "lucide-react";
 import {
   AlertDialog,
@@ -78,6 +81,7 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ListPaginationWrapper } from "@/components/ui/list-pagination-wrapper";
+import { useToast } from "@workspace/ui/hooks/use-toast";
 import Link from "next/link";
 
 type User = {
@@ -263,7 +267,18 @@ export default function AdminUsersPage() {
   const [userToFlag, setUserToFlag] = useState<User | null>(null);
   const [flagReason, setFlagReason] = useState("");
   const [flagError, setFlagError] = useState<string | null>(null);
+  const [createClientOpen, setCreateClientOpen] = useState(false);
+  const [clientForm, setClientForm] = useState({
+    name: "",
+    email: "",
+    company: "",
+    phone: "",
+  });
+  const [createClientError, setCreateClientError] = useState<string | null>(
+    null,
+  );
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const {
     data: response,
@@ -330,6 +345,33 @@ export default function AdminUsersPage() {
         setFlagError(
           (error as unknown as { response?: { data?: { message?: string } } })
             ?.response?.data?.message || "Failed to flag user",
+        );
+      },
+    },
+  });
+
+  const createClientMutation = useUsersControllerCreateClient({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({
+          queryKey: getUsersControllerFindAllQueryKey(),
+        });
+        queryClient.invalidateQueries({
+          queryKey: getUsersControllerGetAdminStatsQueryKey(),
+        });
+        setCreateClientOpen(false);
+        setClientForm({ name: "", email: "", company: "", phone: "" });
+        setCreateClientError(null);
+        toast({
+          title: "Client created",
+          description:
+            "An invite email with a password setup link has been sent to the client.",
+        });
+      },
+      onError: (error) => {
+        setCreateClientError(
+          (error as unknown as { response?: { data?: { message?: string } } })
+            ?.response?.data?.message || "Failed to create client",
         );
       },
     },
@@ -414,6 +456,21 @@ export default function AdminUsersPage() {
 
   const handleUnflag = (id: string) => {
     unflagMutation.mutate({ id });
+  };
+
+  const handleCreateClient = () => {
+    if (!clientForm.name.trim() || !clientForm.email.trim()) {
+      setCreateClientError("Name and email are required");
+      return;
+    }
+    createClientMutation.mutate({
+      data: {
+        name: clientForm.name.trim(),
+        email: clientForm.email.trim(),
+        company: clientForm.company.trim() || undefined,
+        phone: clientForm.phone.trim() || undefined,
+      },
+    });
   };
 
   const handleExport = async () => {
@@ -535,6 +592,10 @@ export default function AdminUsersPage() {
           )}
           Export CSV
         </Button>
+        <Button onClick={() => setCreateClientOpen(true)}>
+          <UserPlus className="mr-2 h-4 w-4" />
+          Create Client
+        </Button>
       </div>
 
       <Tabs
@@ -630,6 +691,107 @@ export default function AdminUsersPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Create Client Dialog */}
+      <Dialog
+        open={createClientOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setCreateClientOpen(false);
+            setClientForm({ name: "", email: "", company: "", phone: "" });
+            setCreateClientError(null);
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create Client</DialogTitle>
+            <DialogDescription>
+              Create a client account. An email with a password setup link will
+              be sent so they can access their dashboard.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="client-name">Name *</Label>
+              <Input
+                id="client-name"
+                placeholder="Client name"
+                value={clientForm.name}
+                onChange={(e) => {
+                  setClientForm((prev) => ({ ...prev, name: e.target.value }));
+                  setCreateClientError(null);
+                }}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="client-email">Email *</Label>
+              <Input
+                id="client-email"
+                type="email"
+                placeholder="client@example.com"
+                value={clientForm.email}
+                onChange={(e) => {
+                  setClientForm((prev) => ({ ...prev, email: e.target.value }));
+                  setCreateClientError(null);
+                }}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="client-company">Company</Label>
+              <Input
+                id="client-company"
+                placeholder="Company name"
+                value={clientForm.company}
+                onChange={(e) =>
+                  setClientForm((prev) => ({
+                    ...prev,
+                    company: e.target.value,
+                  }))
+                }
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="client-phone">Phone</Label>
+              <Input
+                id="client-phone"
+                placeholder="Phone number"
+                value={clientForm.phone}
+                onChange={(e) =>
+                  setClientForm((prev) => ({ ...prev, phone: e.target.value }))
+                }
+              />
+            </div>
+            {createClientError && (
+              <p className="text-sm text-destructive">{createClientError}</p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setCreateClientOpen(false);
+                setClientForm({ name: "", email: "", company: "", phone: "" });
+                setCreateClientError(null);
+              }}
+              disabled={createClientMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleCreateClient}
+              disabled={createClientMutation.isPending}
+            >
+              {createClientMutation.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <UserPlus className="mr-2 h-4 w-4" />
+              )}
+              Create & Send Invite
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Flag Account Dialog */}
       <Dialog
